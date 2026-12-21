@@ -16,6 +16,7 @@ class StageStatus(Enum):
 class Action(Enum):
     APPROVED = "approved"
     REOPENED = "reopened"
+    REVISION_REQUESTED = "revision_requested"
 
 
 class StageError(Exception):
@@ -60,6 +61,7 @@ class ProjectState:
     )
     outputs: dict[Stage, str] = field(default_factory=dict)
     log: list[Decision] = field(default_factory=list)
+    drafts: dict[Stage, str] = field(default_factory=dict)
 
     @property
     def current_stage(self) -> Stage | None:
@@ -83,6 +85,7 @@ class ProjectState:
 
         self.statuses[stage] = StageStatus.APPROVED
         self.outputs[stage] = output
+        self.drafts.pop(stage, None)
         self._record(stage, Action.APPROVED, reason, output)
 
     def reopen(self, stage: Stage, reason: str) -> None:
@@ -93,9 +96,32 @@ class ProjectState:
             raise ValueError("A decision needs a reason.")
 
         for affected in [stage, *stage.later_stages()]:
+            self.drafts.pop(affected, None)
             if self.statuses[affected] is StageStatus.APPROVED:
                 self.statuses[affected] = StageStatus.NEEDS_REAPPROVAL
         self._record(stage, Action.REOPENED, reason, self.outputs[stage])
+
+    def request_revision(self, stage: Stage, reason: str) -> None:
+        """Reject the current proposal and record what should change."""
+        if stage is not self.current_stage or stage not in self.drafts:
+            raise StageError(f"{stage.title} has no proposal to revise.")
+        if not reason.strip():
+            raise ValueError("A decision needs a reason.")
+
+        draft = self.drafts.pop(stage)
+        self._record(stage, Action.REVISION_REQUESTED, reason, draft)
+
+    def feedback_for(self, stage: Stage) -> list[str]:
+        """Changes the developer has asked for since the stage was last approved."""
+        feedback: list[str] = []
+        for decision in self.log:
+            if decision.stage is not stage:
+                continue
+            if decision.action is Action.APPROVED:
+                feedback = []
+            else:
+                feedback.append(decision.reason)
+        return feedback
 
     def approved_outputs(self) -> dict[Stage, str]:
         """Outputs that are safe to give to an agent as context."""
@@ -112,6 +138,7 @@ class ProjectState:
             "statuses": {s.name: status.value for s, status in self.statuses.items()},
             "outputs": {s.name: output for s, output in self.outputs.items()},
             "log": [decision.to_dict() for decision in self.log],
+            "drafts": {s.name: draft for s, draft in self.drafts.items()},
         }
 
     @classmethod
@@ -125,6 +152,7 @@ class ProjectState:
             },
             outputs={Stage[name]: out for name, out in data["outputs"].items()},
             log=[Decision.from_dict(item) for item in data["log"]],
+            drafts={Stage[name]: draft for name, draft in data["drafts"].items()},
         )
 
     def _record(self, stage: Stage, action: Action, reason: str, output: str) -> None:

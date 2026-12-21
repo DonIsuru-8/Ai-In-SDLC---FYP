@@ -19,3 +19,11 @@ pip install -r requirements-dev.txt
 ```powershell
 python -m pytest
 ```
+
+## Run
+
+```powershell
+python -m sdlc
+```
+
+The model is currently a fake one, so no API key is needed.
