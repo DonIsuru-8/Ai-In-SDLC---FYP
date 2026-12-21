@@ -83,3 +83,7 @@ spend API credit or run code. Running tests needs an explicit confirmation.
 
 ## 22. The terminal and web interfaces share one orchestrator
 The gates are enforced below both, so neither can bypass them.
+
+## 23. Every agent is told that tests use pytest
+In the shop trial the Requirements agent asked for unittest, to follow the standard
+library rule, and Validation then reported the pytest tests as not meeting it.

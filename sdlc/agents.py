@@ -5,7 +5,8 @@ from sdlc.stages import Stage
 _SHARED = """\
 You are helping a solo developer who has no team to review their work. The developer
 makes every decision: you propose, and they approve or ask for changes. Projects are
-built in Python.
+built in Python with only the standard library. Tests are written with pytest, the one
+exception, so never require a different test tool.
 
 Reply in plain text for a terminal, under 600 words, with these headings:
 PROPOSAL - the output of this stage.
