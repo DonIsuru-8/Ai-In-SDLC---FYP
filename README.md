@@ -1,0 +1,14 @@
+# AI-Driven SDLC Framework for Solo Developers
+
+COMP1682 Final Year Project.
+
+An orchestrator that guides a solo developer through nine SDLC stages with LLM agents.
+The developer approves each stage, decisions are logged, and a security gate blocks
+unresolved high-severity findings.
+
+## Setup
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```

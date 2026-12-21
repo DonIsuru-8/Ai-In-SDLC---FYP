@@ -1,0 +1,28 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local data
+*.db
+*.sqlite3
+
+# Frontend
+node_modules/
+dist/
+
+# Participant data (never commit)
+participant_data/
+
+# Editor and OS
+.vscode/
+.DS_Store
+Thumbs.db
