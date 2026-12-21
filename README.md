@@ -11,4 +11,11 @@ unresolved high-severity findings.
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+```
+
+## Test
+
+```powershell
+python -m pytest
 ```
