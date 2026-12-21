@@ -80,3 +80,11 @@ def test_reopening_discards_stale_drafts(orchestrator):
 
 def test_loading_an_unknown_project(store):
     assert store.load("nothing") is None
+
+
+def test_revision_shows_the_agent_the_rejected_proposal(orchestrator):
+    rejected = orchestrator.propose()
+    orchestrator.revise("shorter")
+    orchestrator.propose()
+
+    assert f"Proposal to revise:\n{rejected}" in orchestrator.llm.last_prompt

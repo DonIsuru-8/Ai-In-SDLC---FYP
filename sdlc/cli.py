@@ -1,9 +1,12 @@
 """Terminal interface."""
 
 import argparse
+import sys
 from collections.abc import Callable
 
-from sdlc.llm import LLM, FakeLLM
+from dotenv import load_dotenv
+
+from sdlc.llm import DEFAULT_MODEL, LLM, ClaudeLLM, FakeLLM, LLMError
 from sdlc.orchestrator import Orchestrator
 from sdlc.stages import Stage
 from sdlc.state import ProjectState, StageError
@@ -30,7 +33,15 @@ def run(store: ProjectStore, llm: LLM, ask: Ask = input, show: Show = print) -> 
             choice = ask("[b] go back  [q] quit: ").strip().lower()
         else:
             show(f"\n=== Stage {stage.number} of 9: {stage.title} ===")
-            show(orchestrator.propose())
+            if stage not in state.drafts:
+                show("Asking the agent...")
+            try:
+                show(orchestrator.propose())
+            except LLMError as error:
+                show(str(error))
+                if ask("[Enter] try again  [q] quit: ").strip().lower() == "q":
+                    return
+                continue
             choice = ask("[a] approve  [r] revise  [b] go back  [q] quit: ")
             choice = choice.strip().lower()
 
@@ -64,8 +75,17 @@ def _ask_required(question: str, ask: Ask) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(prog="sdlc", description=__doc__)
     parser.add_argument("--db", default="sdlc.db", help="where projects are saved")
+    parser.add_argument("--fake", action="store_true", help="free offline model")
+    parser.add_argument("--model", default=DEFAULT_MODEL, help="Claude model ID")
     args = parser.parse_args()
+
+    load_dotenv(".env", encoding="utf-8-sig")  # utf-8-sig tolerates Notepad
+    sys.stdout.reconfigure(errors="replace")
+    llm = FakeLLM() if args.fake else ClaudeLLM(args.model)
     try:
-        run(ProjectStore(args.db), FakeLLM())
+        run(ProjectStore(args.db), llm)
     except (KeyboardInterrupt, EOFError):
-        print("\nStopped. Approved and revised stages are saved.")
+        print("\nStopped. Your progress is saved.")
+    finally:
+        if isinstance(llm, ClaudeLLM):
+            print(f"Tokens used: {llm.input_tokens} in, {llm.output_tokens} out.")

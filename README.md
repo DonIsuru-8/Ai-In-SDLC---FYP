@@ -23,7 +23,6 @@ python -m pytest
 ## Run
 
 ```powershell
-python -m sdlc
+python -m sdlc          # uses Claude, needs ANTHROPIC_API_KEY in a .env file
+python -m sdlc --fake   # free and offline, no key needed
 ```
-
-The model is currently a fake one, so no API key is needed.

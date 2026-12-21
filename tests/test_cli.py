@@ -1,5 +1,5 @@
 from sdlc.cli import run
-from sdlc.llm import FakeLLM
+from sdlc.llm import FakeLLM, LLMError
 from sdlc.storage import ProjectStore
 
 
@@ -31,3 +31,23 @@ def test_bad_input_is_reported_and_does_not_stop_the_program(tmp_path):
     assert "A decision needs a reason." in output
     assert "Enter a number from 1 to 9." in output
     assert "cannot be reopened" in output
+
+
+def test_a_failed_model_request_can_be_retried(tmp_path):
+    class FlakyLLM(FakeLLM):
+        calls = 0
+
+        def complete(self, system, prompt):
+            self.calls += 1
+            if self.calls == 1:
+                raise LLMError("Cannot reach the API.")
+            return super().complete(system, prompt)
+
+    shown = []
+    replies = iter(["Shop", "Idea", "", "q"])
+    store = ProjectStore(tmp_path / "test.db")
+
+    run(store, FlakyLLM(), ask=lambda _: next(replies), show=shown.append)
+
+    assert "Cannot reach the API." in shown
+    assert any("[FAKE PROPOSAL]" in line for line in shown)

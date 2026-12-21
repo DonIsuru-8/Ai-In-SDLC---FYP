@@ -26,3 +26,15 @@ Restarting shows the same proposal, so no model call is paid for twice.
 ## 8. Each project is one JSON record in SQLite
 State and decision log are saved together in one transaction. This can be split into
 separate tables if querying across projects becomes necessary.
+
+## 9. Claude Sonnet 5.5 at medium effort
+Chosen by the developer for cost. The model can be changed with `--model`, and must be
+kept the same for every participant during the evaluation.
+
+## 10. Safety-filter fallback is enabled
+A declined request is retried on another model, so security topics do not stall a
+stage. Decide before the evaluation whether to keep it, because it can change which
+model answers.
+
+## 11. Revisions include the rejected proposal
+The agent edits what the developer saw instead of starting again.

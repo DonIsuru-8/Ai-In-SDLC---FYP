@@ -123,6 +123,18 @@ class ProjectState:
                 feedback.append(decision.reason)
         return feedback
 
+    def rejected_draft(self, stage: Stage) -> str | None:
+        """The last proposal sent back for changes, if the stage is still undecided."""
+        draft = None
+        for decision in self.log:
+            if decision.stage is not stage:
+                continue
+            if decision.action is Action.REVISION_REQUESTED:
+                draft = decision.output
+            else:
+                draft = None
+        return draft
+
     def approved_outputs(self) -> dict[Stage, str]:
         """Outputs that are safe to give to an agent as context."""
         return {
