@@ -6,6 +6,7 @@ from collections.abc import Callable
 
 from dotenv import load_dotenv
 
+from sdlc import trace
 from sdlc.llm import DEFAULT_MODEL, LLM, ClaudeLLM, FakeLLM, LLMError
 from sdlc.orchestrator import Orchestrator
 from sdlc.security import ScanError
@@ -37,6 +38,7 @@ def run(
         stage = state.current_stage
         if stage is None:
             show("\nAll nine stages are approved.")
+            show(f"Project record: {orchestrator.record_path}")
             choice = ask("[b] go back  [q] quit: ").strip().lower()
         else:
             show(f"\n=== Stage {stage.number} of 9: {stage.title} ===")
@@ -46,6 +48,8 @@ def run(
                 proposal = orchestrator.propose()
                 if stage is Stage.SECURITY:
                     show(state.scan_report)
+                if stage is Stage.VALIDATION:
+                    show(trace.traceability(state))
                 show(proposal)
             except (LLMError, ScanError) as error:
                 show(str(error))

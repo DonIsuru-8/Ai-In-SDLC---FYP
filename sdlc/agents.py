@@ -36,17 +36,34 @@ _CODE_ROLES = {
     Stage.DEVELOPMENT: (
         "Implement the approved design. Keep it as small as the requirements allow. "
         "Validate input, use parameterised SQL and hash passwords with a salt. "
+        "Comment the requirement numbers each part satisfies. "
         "Do not write tests, and do not put files in tests/."
     ),
     Stage.TESTING: (
         "Write pytest tests for the approved code, covering each requirement, "
-        "permissions and invalid input. Put every file in tests/ and name it "
+        "permissions and invalid input. Name the requirement numbers in a comment "
+        "above each test. Put every file in tests/ and name it "
         "test_*.py. Tests must use temporary files and never change the code. "
         "If the code is wrong, keep the correct test and say so."
     ),
 }
 
 _ROLES = {
+    Stage.VALIDATION: (
+        "Check the system against each requirement number: met, partly met or not met, "
+        "with the file or test that shows it. The traceability list only shows where a "
+        "number is mentioned, so judge the code itself. Say plainly what is missing and "
+        "whether the developer should reopen an earlier stage."
+    ),
+    Stage.DEPLOYMENT: (
+        "Write a deployment plan for this code: what is needed, exact commands to run "
+        "it, configuration and secrets, first-time setup, backup and rollback. Do not "
+        "claim anything has been deployed."
+    ),
+    Stage.MAINTENANCE: (
+        "Write a maintenance plan: what to monitor, known limitations and technical "
+        "debt from earlier stages, security upkeep and prioritised improvements."
+    ),
     Stage.SECURITY: (
         "Explain each security scan finding in plain language: what could happen, "
         "and how to fix it. Never call a finding resolved or ignore it. Then review "
@@ -73,5 +90,4 @@ _ROLES = {
 def system_prompt(stage: Stage) -> str:
     if stage in _CODE_ROLES:
         return f"You are the {stage.title} agent.\n\n{_CODE_ROLES[stage]}\n\n{_CODE_RULES}"
-    role = _ROLES.get(stage, f"Produce the output of the {stage.title} stage.")
-    return f"You are the {stage.title} agent.\n\n{role}\n\n{_SHARED}"
+    return f"You are the {stage.title} agent.\n\n{_ROLES[stage]}\n\n{_SHARED}"

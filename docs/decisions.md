@@ -63,3 +63,7 @@ vulnerability: for example it cannot judge missing permission checks.
 ## 17. Score the evaluation with different rules
 Framework users pass these rules by construction, so judging both groups with them
 would be unfair. Use an independent rule set or a second scanner.
+
+## 18. Traceability is checked by code as well as by the agent
+The list shows which requirement numbers appear in the code and tests. A mention is not
+proof, so the Validation agent and the developer still judge each requirement.

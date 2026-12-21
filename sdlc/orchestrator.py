@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from sdlc import security
+from sdlc import security, trace
 from sdlc.agents import system_prompt
 from sdlc.llm import LLM
 from sdlc.stages import Stage
@@ -55,7 +55,16 @@ class Orchestrator:
         self.state.approve(stage, draft, reason)
         if stage is Stage.DEVELOPMENT:
             self.workspace.write(files)
+        if self.state.current_stage is None:
+            self.workspace.folder.mkdir(parents=True, exist_ok=True)
+            self.record_path.write_text(
+                trace.project_record(self.state), encoding="utf-8"
+            )
         self.store.save(self.state)
+
+    @property
+    def record_path(self) -> Path:
+        return self.workspace.folder / "PROJECT.md"
 
     def run_tests(self) -> tuple[bool, str]:
         """Write the approved code and proposed tests to disk, then run them."""
@@ -110,4 +119,8 @@ class Orchestrator:
         needs_fix = stage is Stage.DEVELOPMENT and not self.state.security_passed
         if self.state.scan_report and (needs_fix or stage is Stage.SECURITY):
             parts.append(self.state.scan_report)
+        if stage is Stage.VALIDATION:
+            parts.append(f"Latest test run:\n{self.state.test_report}")
+            parts.append(self.state.scan_report)
+            parts.append(trace.traceability(self.state))
         return "\n\n".join(parts)

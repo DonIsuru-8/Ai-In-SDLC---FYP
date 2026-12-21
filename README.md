@@ -20,6 +20,9 @@ on your computer, so read it before you agree. It is not sandboxed.
 At the Security and Quality stage, Semgrep scans the generated code with the rules in
 `sdlc/rules.yml`. HIGH findings block the stage until the code is fixed.
 
+When all nine stages are approved, `PROJECT.md` in the project's `generated/` folder
+records each output, the decision log and requirements traceability.
+
 ## Test
 
 ```powershell
