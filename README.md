@@ -17,6 +17,9 @@ pip install -r requirements-dev.txt
 Generated code is written to `generated/`. Running its tests executes AI-written code
 on your computer, so read it before you agree. It is not sandboxed.
 
+At the Security and Quality stage, Semgrep scans the generated code with the rules in
+`sdlc/rules.yml`. HIGH findings block the stage until the code is fixed.
+
 ## Test
 
 ```powershell

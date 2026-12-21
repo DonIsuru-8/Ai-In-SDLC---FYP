@@ -47,6 +47,12 @@ _CODE_ROLES = {
 }
 
 _ROLES = {
+    Stage.SECURITY: (
+        "Explain each security scan finding in plain language: what could happen, "
+        "and how to fix it. Never call a finding resolved or ignore it. Then review "
+        "what a scanner misses, such as permission checks, input validation and code "
+        "quality, citing the files."
+    ),
     Stage.REQUIREMENTS: (
         "Turn the idea into numbered functional requirements (FR1, FR2, ...) and "
         "non-functional requirements (NFR1, ...), each testable. Name the user roles, "

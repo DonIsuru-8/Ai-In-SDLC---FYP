@@ -17,6 +17,7 @@ class Action(Enum):
     APPROVED = "approved"
     REOPENED = "reopened"
     REVISION_REQUESTED = "revision_requested"
+    BLOCKED = "blocked"  # the security gate refused an approval
 
 
 class StageError(Exception):
@@ -64,6 +65,8 @@ class ProjectState:
     drafts: dict[Stage, str] = field(default_factory=dict)
     tests_passed: bool = False
     test_report: str = ""
+    security_passed: bool = False
+    scan_report: str = ""
 
     @property
     def current_stage(self) -> Stage | None:
@@ -89,6 +92,7 @@ class ProjectState:
         self.outputs[stage] = output
         if stage is Stage.DEVELOPMENT:
             self.tests_passed = False  # new code has not been tested
+            self.security_passed = False
         self.drafts.pop(stage, None)
         self._record(stage, Action.APPROVED, reason, output)
 
@@ -101,6 +105,8 @@ class ProjectState:
 
         if stage.number <= Stage.TESTING.number:
             self.tests_passed = False
+        if stage.number <= Stage.SECURITY.number:
+            self.security_passed = False
         for affected in [stage, *stage.later_stages()]:
             self.drafts.pop(affected, None)
             if self.statuses[affected] is StageStatus.APPROVED:
@@ -119,11 +125,15 @@ class ProjectState:
             self.tests_passed = False
         self._record(stage, Action.REVISION_REQUESTED, reason, draft)
 
+    def record_block(self, stage: Stage, report: str) -> None:
+        """Log that the security gate stopped an approval."""
+        self._record(stage, Action.BLOCKED, "Unresolved high-severity findings", report)
+
     def feedback_for(self, stage: Stage) -> list[str]:
         """Changes the developer has asked for since the stage was last approved."""
         feedback: list[str] = []
         for decision in self.log:
-            if decision.stage is not stage:
+            if decision.stage is not stage or decision.action is Action.BLOCKED:
                 continue
             if decision.action is Action.APPROVED:
                 feedback = []
@@ -135,7 +145,7 @@ class ProjectState:
         """The last proposal sent back for changes, if the stage is still undecided."""
         draft = None
         for decision in self.log:
-            if decision.stage is not stage:
+            if decision.stage is not stage or decision.action is Action.BLOCKED:
                 continue
             if decision.action is Action.REVISION_REQUESTED:
                 draft = decision.output
@@ -161,6 +171,8 @@ class ProjectState:
             "drafts": {s.name: draft for s, draft in self.drafts.items()},
             "tests_passed": self.tests_passed,
             "test_report": self.test_report,
+            "security_passed": self.security_passed,
+            "scan_report": self.scan_report,
         }
 
     @classmethod
@@ -177,6 +189,8 @@ class ProjectState:
             drafts={Stage[name]: draft for name, draft in data["drafts"].items()},
             tests_passed=data.get("tests_passed", False),
             test_report=data.get("test_report", ""),
+            security_passed=data.get("security_passed", False),
+            scan_report=data.get("scan_report", ""),
         )
 
     def _record(self, stage: Stage, action: Action, reason: str, output: str) -> None:

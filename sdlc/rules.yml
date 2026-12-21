@@ -1,0 +1,91 @@
+# Semgrep rules for the security gate. ERROR blocks the stage; WARNING is reported.
+rules:
+  - id: sql-built-from-strings
+    languages: [python]
+    severity: ERROR
+    message: SQL is built from strings, which allows SQL injection. Use ? parameters.
+    patterns:
+      - pattern-either:
+          - pattern: $DB.execute(f"...", ...)
+          - pattern: $DB.execute("..." % $X, ...)
+          - pattern: $DB.execute("..." + $X, ...)
+          - pattern: $DB.execute($X + "...", ...)
+          - pattern: $DB.execute("...".format(...), ...)
+          - pattern: |
+              $Q = f"..."
+              ...
+              $DB.execute($Q, ...)
+
+  - id: eval-or-exec
+    languages: [python]
+    severity: ERROR
+    message: eval and exec run any code an attacker can supply.
+    patterns:
+      - pattern-either:
+          - pattern: eval($X)
+          - pattern: eval($X, ...)
+          - pattern: exec($X)
+          - pattern: exec($X, ...)
+      - pattern-not: eval("...")
+      - pattern-not: exec("...")
+
+  - id: shell-command
+    languages: [python]
+    severity: ERROR
+    message: Running a shell command allows command injection.
+    pattern-either:
+      - pattern: os.system(...)
+      - pattern: os.popen(...)
+      - pattern: subprocess.$F(..., shell=True, ...)
+
+  - id: unsafe-deserialisation
+    languages: [python]
+    severity: ERROR
+    message: Loading pickle data can run any code. Use JSON.
+    pattern-either:
+      - pattern: pickle.load(...)
+      - pattern: pickle.loads(...)
+      - pattern: marshal.loads(...)
+
+  - id: weak-hash
+    languages: [python]
+    severity: ERROR
+    message: MD5 and SHA-1 are broken. Hash passwords with hashlib.scrypt and a salt.
+    pattern-either:
+      - pattern: hashlib.md5(...)
+      - pattern: hashlib.sha1(...)
+
+  - id: fast-password-hash
+    languages: [python]
+    severity: ERROR
+    message: SHA-256 is too fast for passwords. Use hashlib.scrypt with a salt.
+    patterns:
+      - pattern: hashlib.$F($DATA)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^sha(256|512)$
+      - metavariable-regex:
+          metavariable: $DATA
+          regex: (?i).*(password|passwd|pwd).*
+
+  - id: hardcoded-secret
+    languages: [python]
+    severity: ERROR
+    message: A password or key is written into the code. Read it from configuration.
+    patterns:
+      - pattern: $NAME = "$VALUE"
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i)^\w*(password|passwd|secret|api_?key|token)$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: .+
+
+  - id: predictable-random
+    languages: [python]
+    severity: WARNING
+    message: random is predictable. Use the secrets module for tokens and passwords.
+    pattern-either:
+      - pattern: random.choice(...)
+      - pattern: random.randint(...)
+      - pattern: random.random()

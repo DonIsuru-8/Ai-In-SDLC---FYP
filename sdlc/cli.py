@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 
 from sdlc.llm import DEFAULT_MODEL, LLM, ClaudeLLM, FakeLLM, LLMError
 from sdlc.orchestrator import Orchestrator
+from sdlc.security import ScanError
 from sdlc.stages import Stage
 from sdlc.state import ProjectState, StageError
 from sdlc.storage import ProjectStore
@@ -42,8 +43,11 @@ def run(
             if stage not in state.drafts:
                 show("Asking the agent...")
             try:
-                show(orchestrator.propose())
-            except LLMError as error:
+                proposal = orchestrator.propose()
+                if stage is Stage.SECURITY:
+                    show(state.scan_report)
+                show(proposal)
+            except (LLMError, ScanError) as error:
                 show(str(error))
                 if ask("[Enter] try again  [q] quit: ").strip().lower() == "q":
                     return

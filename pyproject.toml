@@ -2,7 +2,10 @@
 name = "ai-sdlc-framework"
 version = "0.1.0"
 requires-python = ">=3.11"
-dependencies = ["anthropic", "python-dotenv", "pytest"]
+dependencies = ["anthropic", "python-dotenv", "pytest", "semgrep"]
+
+[tool.setuptools.package-data]
+sdlc = ["rules.yml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

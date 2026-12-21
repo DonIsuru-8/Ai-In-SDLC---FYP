@@ -50,3 +50,16 @@ case study needs a web framework.
 Protections: the developer reads and confirms before it runs, file paths are checked,
 the API key is removed from its environment, and runs time out. State this limitation
 in the report and in participant information.
+
+## 15. The security gate is at the Security and Quality stage
+The scan runs before the agent speaks, and the agent only explains it. The model cannot
+overrule the result. A file that is not valid Python is a HIGH finding, and a scan that
+fails to run counts as not passed. Blocked approvals are logged.
+
+## 16. The gate uses a small, fixed, local rule set
+It is offline, repeatable and frozen with the code. It does not find every
+vulnerability: for example it cannot judge missing permission checks.
+
+## 17. Score the evaluation with different rules
+Framework users pass these rules by construction, so judging both groups with them
+would be unfair. Use an independent rule set or a second scanner.
