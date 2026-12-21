@@ -38,6 +38,19 @@ def parse_files(text: str) -> dict[str, str]:
     return files
 
 
+def keep_unchanged_files(reply: str, previous: str) -> str:
+    """Add back the earlier files that a revised proposal did not repeat."""
+    returned = parse_files(reply)
+    missing = [
+        f"=== FILE: {path} ===\n{content}=== END FILE ===\n"
+        for path, content in parse_files(previous).items()
+        if path not in returned
+    ]
+    if not missing:
+        return reply
+    return "\n".join([reply, "Unchanged files, kept from before:", *missing])
+
+
 def development_files(text: str) -> dict[str, str]:
     files = parse_files(text)
     if not any(path.endswith(".py") for path in files):

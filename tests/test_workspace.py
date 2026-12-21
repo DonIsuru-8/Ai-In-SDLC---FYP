@@ -79,3 +79,12 @@ def test_failing_tests_block_approval_and_reach_the_developer_agent(tmp_path):
     orchestrator.reopen(Stage.DEVELOPMENT, "fix the sum")
     orchestrator.propose()
     assert "Latest test run:" in llm.prompt
+
+
+def test_a_partial_revision_keeps_the_other_files():
+    previous = block("app.py", "old = 1") + block("db.py")
+    reply = block("app.py", "new = 2")
+
+    merged = workspace.parse_files(workspace.keep_unchanged_files(reply, previous))
+
+    assert merged == {"app.py": "new = 2\n", "db.py": "x = 1\n"}

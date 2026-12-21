@@ -88,3 +88,16 @@ def test_revision_shows_the_agent_the_rejected_proposal(orchestrator):
     orchestrator.propose()
 
     assert f"Proposal to revise:\n{rejected}" in orchestrator.llm.last_prompt
+
+
+def test_fixing_the_code_keeps_the_unapproved_tests(orchestrator):
+    state = orchestrator.state
+    for _ in range(4):
+        orchestrator.propose()
+        orchestrator.approve("ok")
+    tests = orchestrator.propose()
+
+    orchestrator.reopen(Stage.DEVELOPMENT, "bug found")
+
+    assert state.drafts == {Stage.TESTING: tests}
+    assert not state.tests_passed

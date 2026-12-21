@@ -8,7 +8,12 @@ from sdlc.llm import LLM
 from sdlc.stages import Stage
 from sdlc.state import ProjectState, StageError
 from sdlc.storage import ProjectStore
-from sdlc.workspace import Workspace, development_files, test_files
+from sdlc.workspace import (
+    Workspace,
+    development_files,
+    keep_unchanged_files,
+    test_files,
+)
 
 
 class Orchestrator:
@@ -31,6 +36,9 @@ class Orchestrator:
             if stage is Stage.SECURITY:
                 self._scan()  # first, so the agent can explain the findings
             draft = self.llm.complete(system_prompt(stage), self._prompt(stage))
+            previous = self.state.rejected_draft(stage) or self.state.outputs.get(stage)
+            if previous and stage in (Stage.DEVELOPMENT, Stage.TESTING):
+                draft = keep_unchanged_files(draft, previous)
             self.state.drafts[stage] = draft
             if stage is Stage.TESTING:
                 self.state.tests_passed = False

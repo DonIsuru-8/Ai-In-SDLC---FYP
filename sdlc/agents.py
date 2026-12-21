@@ -24,7 +24,8 @@ reads your code, then approves it or asks for changes.
 Use only the Python standard library (tests may also use pytest). Never read or write
 outside the project folder, use the network, or start other programs.
 
-Give every file complete, in exactly this format, with no markdown fences:
+Give each file complete, in exactly this format, with no markdown fences. When revising
+earlier code, return only the files you change or add; the others are kept.
 === FILE: path/name.py ===
 file content
 === END FILE ===

@@ -67,3 +67,11 @@ would be unfair. Use an independent rule set or a second scanner.
 ## 18. Traceability is checked by code as well as by the agent
 The list shows which requirement numbers appear in the code and tests. A mention is not
 proof, so the Validation agent and the developer still judge each requirement.
+
+## 19. Revised code is merged with the previous files
+Found in the first real run: the model returned only the files it had changed, and the
+rest were lost. Unchanged files are now carried over, which also costs less. A limit is
+that a revision cannot delete a file.
+
+## 20. Unapproved tests are kept when the code is reopened
+The same tests then check the fix.

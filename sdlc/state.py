@@ -108,7 +108,9 @@ class ProjectState:
         if stage.number <= Stage.SECURITY.number:
             self.security_passed = False
         for affected in [stage, *stage.later_stages()]:
-            self.drafts.pop(affected, None)
+            # Unapproved tests survive a code fix, so the same tests check it.
+            if not (stage is Stage.DEVELOPMENT and affected is Stage.TESTING):
+                self.drafts.pop(affected, None)
             if self.statuses[affected] is StageStatus.APPROVED:
                 self.statuses[affected] = StageStatus.NEEDS_REAPPROVAL
         self._record(stage, Action.REOPENED, reason, self.outputs[stage])
