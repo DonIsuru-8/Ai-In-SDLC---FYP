@@ -1,0 +1,29 @@
+:root {
+  color-scheme: light dark;
+  --line: light-dark(#d5d9e2, #3a3f4b);
+  --surface: light-dark(#ffffff, #1b1e25);
+  --accent: light-dark(#2f4a8a, #8fa8e8);
+  font-family: system-ui, sans-serif;
+  background: light-dark(#f4f5f8, #121419);
+}
+body { margin: 0; }
+main { max-width: 72rem; margin: 0 auto; padding: 1rem; }
+header { display: flex; align-items: center; justify-content: space-between; }
+h1 { font-size: 1.4rem; color: var(--accent); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1rem; margin-bottom: 1rem; min-width: 0; }
+.layout { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: 1rem; align-items: start; }
+@media (max-width: 45rem) { .layout { grid-template-columns: 1fr; } }
+label { display: block; margin: 0.75rem 0; }
+input, textarea { display: block; box-sizing: border-box; width: 100%; margin-top: 0.25rem; padding: 0.5rem; font: inherit; }
+button { font: inherit; padding: 0.45rem 0.9rem; margin: 0 0.5rem 0.5rem 0; cursor: pointer; }
+button:disabled { cursor: default; }
+.stage { display: block; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+.stage small { display: block; opacity: 0.7; }
+.stage[aria-current] { border: 2px solid var(--accent); }
+.stage.approved { border-left: 5px solid #2e8b57; }
+.stage.needs_reapproval { border-left: 5px solid #c98a00; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 0.75rem; }
+.report { border-left: 4px solid var(--accent); }
+.idea { opacity: 0.75; margin-top: 0; }
+.error, .failed { color: light-dark(#b3261e, #ff8a80); }
+.passed { color: #2e8b57; }

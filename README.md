@@ -23,14 +23,19 @@ At the Security and Quality stage, Semgrep scans the generated code with the rul
 When all nine stages are approved, `PROJECT.md` in the project's `generated/` folder
 records each output, the decision log and requirements traceability.
 
-## Web API
+## Web interface
+
+Needs Node.js. Build it once, and again after changing the frontend:
 
 ```powershell
-python -m sdlc.web          # add --fake for the free offline model
+cd frontend
+npm install
+npm run build
+cd ..
 ```
 
-Then open http://127.0.0.1:8000/docs to see the API. The React interface is not built
-yet.
+Then run `python -m sdlc.web` (add `--fake` for the free offline model) and open
+http://127.0.0.1:8000. Frontend tests: `npm test` inside `frontend`.
 
 ## Test
 
