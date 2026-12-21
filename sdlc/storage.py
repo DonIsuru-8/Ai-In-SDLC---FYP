@@ -27,6 +27,10 @@ class ProjectStore:
         rows = self._execute("SELECT data FROM projects WHERE name = ?", (name,))
         return ProjectState.from_dict(json.loads(rows[0][0])) if rows else None
 
+    def names(self) -> list[str]:
+        rows = self._execute("SELECT name FROM projects ORDER BY name")
+        return [name for (name,) in rows]
+
     def _execute(self, sql: str, parameters: tuple = ()) -> list[tuple]:
         with closing(sqlite3.connect(self.path)) as connection:
             with connection:  # commits, or rolls back on error

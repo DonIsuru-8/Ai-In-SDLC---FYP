@@ -75,3 +75,11 @@ that a revision cannot delete a file.
 
 ## 20. Unapproved tests are kept when the code is reopened
 The same tests then check the fix.
+
+## 21. The web API is for one local user
+It listens on 127.0.0.1 only and has no login. It rejects other host names and requires
+a custom header on every change, so another website open in the same browser cannot
+spend API credit or run code. Running tests needs an explicit confirmation.
+
+## 22. The terminal and web interfaces share one orchestrator
+The gates are enforced below both, so neither can bypass them.

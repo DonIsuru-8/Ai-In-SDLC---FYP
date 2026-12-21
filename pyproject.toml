@@ -2,7 +2,7 @@
 name = "ai-sdlc-framework"
 version = "0.1.0"
 requires-python = ">=3.11"
-dependencies = ["anthropic", "python-dotenv", "pytest", "semgrep"]
+dependencies = ["anthropic", "python-dotenv", "pytest", "semgrep", "fastapi", "uvicorn"]
 
 [tool.setuptools.package-data]
 sdlc = ["rules.yml"]

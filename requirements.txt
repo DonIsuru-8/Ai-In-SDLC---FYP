@@ -2,3 +2,5 @@ anthropic
 python-dotenv
 pytest
 semgrep
+fastapi
+uvicorn
