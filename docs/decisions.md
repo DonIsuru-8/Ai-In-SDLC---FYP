@@ -38,3 +38,15 @@ model answers.
 
 ## 11. Revisions include the rejected proposal
 The agent edits what the developer saw instead of starting again.
+
+## 12. Testing cannot be approved until the tests pass
+The result comes from actually running pytest, not from the model's claim.
+
+## 13. Generated code is limited to the standard library
+Installing packages chosen by a model is a supply-chain risk. Revisit this if the
+case study needs a web framework.
+
+## 14. Generated code is not sandboxed
+Protections: the developer reads and confirms before it runs, file paths are checked,
+the API key is removed from its environment, and runs time out. State this limitation
+in the report and in participant information.

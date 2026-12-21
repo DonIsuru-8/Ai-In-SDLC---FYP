@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from types import SimpleNamespace
 
 import pytest
@@ -9,9 +10,9 @@ def stub_client(stop_reason="end_turn", text="a proposal"):
     """Imitates the SDK client, so tests cost nothing."""
     sent = {}
 
-    def create(**request):
+    def stream(**request):
         sent.update(request)
-        return SimpleNamespace(
+        response = SimpleNamespace(
             stop_reason=stop_reason,
             content=[
                 SimpleNamespace(type="thinking"),
@@ -19,8 +20,9 @@ def stub_client(stop_reason="end_turn", text="a proposal"):
             ],
             usage=SimpleNamespace(input_tokens=10, output_tokens=5),
         )
+        return nullcontext(SimpleNamespace(get_final_message=lambda: response))
 
-    messages = SimpleNamespace(create=create)
+    messages = SimpleNamespace(stream=stream)
     return SimpleNamespace(beta=SimpleNamespace(messages=messages)), sent
 
 

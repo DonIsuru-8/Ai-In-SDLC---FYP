@@ -17,12 +17,34 @@ class LLM(Protocol):
         ...
 
 
+# Tiny but real files, so the code and testing stages work without a model.
+_FAKE_FILES = {
+    "You are the Development agent.": [
+        "=== FILE: app.py ===",
+        "def add(a, b):",
+        "    return a + b",
+        "=== END FILE ===",
+    ],
+    "You are the Testing agent.": [
+        "=== FILE: tests/test_app.py ===",
+        "from app import add",
+        "",
+        "",
+        "def test_add():",
+        "    assert add(2, 3) == 5",
+        "=== END FILE ===",
+    ],
+}
+
+
 class FakeLLM:
     """Stands in for a real model: free, offline and predictable."""
 
     def complete(self, system: str, prompt: str) -> str:
         # Short on purpose: echoing the prompt would grow with every stage.
-        lines = ["[FAKE PROPOSAL]", system.partition("\n")[0]]
+        role = system.partition("\n")[0]
+        lines = ["[FAKE PROPOSAL]", role]
+        lines.extend(_FAKE_FILES.get(role, []))
         for line in prompt.splitlines():
             if line.startswith("Requested change: "):
                 lines.append(f"Now includes: {line.removeprefix('Requested change: ')}")
@@ -38,16 +60,18 @@ class ClaudeLLM:
 
     def complete(self, system: str, prompt: str) -> str:
         try:
-            response = self.client.beta.messages.create(
+            # Streamed, because whole files of code can take minutes to write.
+            with self.client.beta.messages.stream(
                 model=self.model,
-                max_tokens=16000,
+                max_tokens=64000,
                 system=system,
                 messages=[{"role": "user", "content": prompt}],
                 output_config={"effort": "medium"},
                 # If a safety filter declines, the API retries on another model.
                 betas=["server-side-fallback-2026-07-01"],
                 fallbacks="default",
-            )
+            ) as stream:
+                response = stream.get_final_message()
         except anthropic.AuthenticationError as error:
             raise LLMError("The API key was rejected. Check your .env file.") from error
         except anthropic.APIConnectionError as error:

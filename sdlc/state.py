@@ -62,6 +62,8 @@ class ProjectState:
     outputs: dict[Stage, str] = field(default_factory=dict)
     log: list[Decision] = field(default_factory=list)
     drafts: dict[Stage, str] = field(default_factory=dict)
+    tests_passed: bool = False
+    test_report: str = ""
 
     @property
     def current_stage(self) -> Stage | None:
@@ -85,6 +87,8 @@ class ProjectState:
 
         self.statuses[stage] = StageStatus.APPROVED
         self.outputs[stage] = output
+        if stage is Stage.DEVELOPMENT:
+            self.tests_passed = False  # new code has not been tested
         self.drafts.pop(stage, None)
         self._record(stage, Action.APPROVED, reason, output)
 
@@ -95,6 +99,8 @@ class ProjectState:
         if not reason.strip():
             raise ValueError("A decision needs a reason.")
 
+        if stage.number <= Stage.TESTING.number:
+            self.tests_passed = False
         for affected in [stage, *stage.later_stages()]:
             self.drafts.pop(affected, None)
             if self.statuses[affected] is StageStatus.APPROVED:
@@ -109,6 +115,8 @@ class ProjectState:
             raise ValueError("A decision needs a reason.")
 
         draft = self.drafts.pop(stage)
+        if stage is Stage.TESTING:
+            self.tests_passed = False
         self._record(stage, Action.REVISION_REQUESTED, reason, draft)
 
     def feedback_for(self, stage: Stage) -> list[str]:
@@ -151,6 +159,8 @@ class ProjectState:
             "outputs": {s.name: output for s, output in self.outputs.items()},
             "log": [decision.to_dict() for decision in self.log],
             "drafts": {s.name: draft for s, draft in self.drafts.items()},
+            "tests_passed": self.tests_passed,
+            "test_report": self.test_report,
         }
 
     @classmethod
@@ -165,6 +175,8 @@ class ProjectState:
             outputs={Stage[name]: out for name, out in data["outputs"].items()},
             log=[Decision.from_dict(item) for item in data["log"]],
             drafts={Stage[name]: draft for name, draft in data["drafts"].items()},
+            tests_passed=data.get("tests_passed", False),
+            test_report=data.get("test_report", ""),
         )
 
     def _record(self, stage: Stage, action: Action, reason: str, output: str) -> None:

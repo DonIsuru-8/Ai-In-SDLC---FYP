@@ -14,6 +14,9 @@ py -m venv .venv
 pip install -r requirements-dev.txt
 ```
 
+Generated code is written to `generated/`. Running its tests executes AI-written code
+on your computer, so read it before you agree. It is not sandboxed.
+
 ## Test
 
 ```powershell

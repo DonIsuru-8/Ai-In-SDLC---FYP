@@ -1,17 +1,27 @@
 """Runs the propose, then approve or revise, loop."""
 
+from pathlib import Path
+
 from sdlc.agents import system_prompt
 from sdlc.llm import LLM
 from sdlc.stages import Stage
 from sdlc.state import ProjectState, StageError
 from sdlc.storage import ProjectStore
+from sdlc.workspace import Workspace, development_files, test_files
 
 
 class Orchestrator:
-    def __init__(self, state: ProjectState, llm: LLM, store: ProjectStore) -> None:
+    def __init__(
+        self,
+        state: ProjectState,
+        llm: LLM,
+        store: ProjectStore,
+        output_dir: str | Path = "generated",
+    ) -> None:
         self.state = state
         self.llm = llm
         self.store = store
+        self.workspace = Workspace(output_dir, state.name)
 
     def propose(self) -> str:
         """Return the proposal for the current stage, creating it if needed."""
@@ -19,6 +29,8 @@ class Orchestrator:
         if stage not in self.state.drafts:
             draft = self.llm.complete(system_prompt(stage), self._prompt(stage))
             self.state.drafts[stage] = draft
+            if stage is Stage.TESTING:
+                self.state.tests_passed = False
             self.store.save(self.state)
         return self.state.drafts[stage]
 
@@ -26,8 +38,30 @@ class Orchestrator:
         stage = self._current_stage()
         if stage not in self.state.drafts:
             raise StageError(f"{stage.title} has no proposal to approve.")
-        self.state.approve(stage, self.state.drafts[stage], reason)
+        draft = self.state.drafts[stage]
+        if stage is Stage.DEVELOPMENT:
+            files = development_files(draft)
+        elif stage is Stage.TESTING and not self.state.tests_passed:
+            raise StageError("Run the tests with [t] and get them passing first.")
+        self.state.approve(stage, draft, reason)
+        if stage is Stage.DEVELOPMENT:
+            self.workspace.write(files)
         self.store.save(self.state)
+
+    def run_tests(self) -> tuple[bool, str]:
+        """Write the approved code and proposed tests to disk, then run them."""
+        stage = self._current_stage()
+        if stage is not Stage.TESTING or stage not in self.state.drafts:
+            raise StageError("Tests can only be run at the Testing stage.")
+        files = development_files(self.state.outputs[Stage.DEVELOPMENT])
+        files.update(test_files(self.state.drafts[stage]))
+        self.workspace.write(files)
+
+        passed, report = self.workspace.run_tests()
+        self.state.tests_passed = passed
+        self.state.test_report = report
+        self.store.save(self.state)
+        return passed, report
 
     def revise(self, reason: str) -> None:
         self.state.request_revision(self._current_stage(), reason)
@@ -54,4 +88,7 @@ class Orchestrator:
             parts.append(f"Proposal to revise:\n{rejected}")
         for change in self.state.feedback_for(stage):
             parts.append(f"Requested change: {change}")
+        is_code_stage = stage in (Stage.DEVELOPMENT, Stage.TESTING)
+        if is_code_stage and self.state.test_report and not self.state.tests_passed:
+            parts.append(f"Latest test run:\n{self.state.test_report}")
         return "\n\n".join(parts)

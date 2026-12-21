@@ -16,7 +16,13 @@ Ask = Callable[[str], str]
 Show = Callable[[str], None]
 
 
-def run(store: ProjectStore, llm: LLM, ask: Ask = input, show: Show = print) -> None:
+def run(
+    store: ProjectStore,
+    llm: LLM,
+    ask: Ask = input,
+    show: Show = print,
+    output_dir: str = "generated",
+) -> None:
     name = _ask_required("Project name: ", ask)
     state = store.load(name)
     if state is None:
@@ -24,7 +30,7 @@ def run(store: ProjectStore, llm: LLM, ask: Ask = input, show: Show = print) -> 
         store.save(state)
     else:
         show(f"Resuming '{name}'.")
-    orchestrator = Orchestrator(state, llm, store)
+    orchestrator = Orchestrator(state, llm, store, output_dir)
 
     while True:
         stage = state.current_stage
@@ -42,7 +48,8 @@ def run(store: ProjectStore, llm: LLM, ask: Ask = input, show: Show = print) -> 
                 if ask("[Enter] try again  [q] quit: ").strip().lower() == "q":
                     return
                 continue
-            choice = ask("[a] approve  [r] revise  [b] go back  [q] quit: ")
+            run_option = "[t] run tests  " if stage is Stage.TESTING else ""
+            choice = ask(f"{run_option}[a] approve  [r] revise  [b] go back  [q] quit: ")
             choice = choice.strip().lower()
 
         try:
@@ -51,6 +58,8 @@ def run(store: ProjectStore, llm: LLM, ask: Ask = input, show: Show = print) -> 
                 return
             elif choice == "a" and stage is not None:
                 orchestrator.approve(ask("Why do you approve it? "))
+            elif choice == "t" and stage is Stage.TESTING:
+                _run_tests(orchestrator, ask, show)
             elif choice == "r" and stage is not None:
                 orchestrator.revise(ask("What should change? "))
             elif choice == "b":
@@ -63,6 +72,20 @@ def run(store: ProjectStore, llm: LLM, ask: Ask = input, show: Show = print) -> 
                 show("Unknown choice.")
         except (StageError, ValueError) as error:
             show(str(error))
+
+
+def _run_tests(orchestrator: Orchestrator, ask: Ask, show: Show) -> None:
+    show("This runs AI-written code on your computer. Read the code and tests first.")
+    show(f"They will be written to {orchestrator.workspace.folder}")
+    if ask("Run them? [y/N] ").strip().lower() != "y":
+        show("Tests not run.")
+        return
+    passed, report = orchestrator.run_tests()
+    show(report)
+    if passed:
+        show("TESTS PASSED. You can approve this stage.")
+    else:
+        show("TESTS FAILED. [r] revises the tests; [b] 4 reopens the code.")
 
 
 def _ask_required(question: str, ask: Ask) -> str:

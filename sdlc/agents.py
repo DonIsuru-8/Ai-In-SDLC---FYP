@@ -17,6 +17,35 @@ Stay consistent with the approved earlier stages. If one of them looks wrong, sa
 rather than silently contradicting it. State any assumption you make. Do only this
 stage's work."""
 
+_CODE_RULES = """\
+You are helping a solo developer who has no team to review their work. The developer
+reads your code, then approves it or asks for changes.
+
+Use only the Python standard library (tests may also use pytest). Never read or write
+outside the project folder, use the network, or start other programs.
+
+Give every file complete, in exactly this format, with no markdown fences:
+=== FILE: path/name.py ===
+file content
+=== END FILE ===
+
+After the files, explain in under 200 words what you wrote, the main choices and the
+risks, in words a novice developer can defend."""
+
+_CODE_ROLES = {
+    Stage.DEVELOPMENT: (
+        "Implement the approved design. Keep it as small as the requirements allow. "
+        "Validate input, use parameterised SQL and hash passwords with a salt. "
+        "Do not write tests, and do not put files in tests/."
+    ),
+    Stage.TESTING: (
+        "Write pytest tests for the approved code, covering each requirement, "
+        "permissions and invalid input. Put every file in tests/ and name it "
+        "test_*.py. Tests must use temporary files and never change the code. "
+        "If the code is wrong, keep the correct test and say so."
+    ),
+}
+
 _ROLES = {
     Stage.REQUIREMENTS: (
         "Turn the idea into numbered functional requirements (FR1, FR2, ...) and "
@@ -36,5 +65,7 @@ _ROLES = {
 
 
 def system_prompt(stage: Stage) -> str:
+    if stage in _CODE_ROLES:
+        return f"You are the {stage.title} agent.\n\n{_CODE_ROLES[stage]}\n\n{_CODE_RULES}"
     role = _ROLES.get(stage, f"Produce the output of the {stage.title} stage.")
     return f"You are the {stage.title} agent.\n\n{role}\n\n{_SHARED}"

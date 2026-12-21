@@ -3,10 +3,11 @@ from sdlc.llm import FakeLLM, LLMError
 from sdlc.storage import ProjectStore
 
 
-def play(store, answers):
+def play(store, answers, output_dir):
     replies = iter(answers)
     shown = []
-    run(store, FakeLLM(), ask=lambda _: next(replies), show=shown.append)
+    ask = lambda _: next(replies)
+    run(store, FakeLLM(), ask=ask, show=shown.append, output_dir=output_dir)
     return "\n".join(shown)
 
 
@@ -14,8 +15,11 @@ def test_all_nine_stages_across_a_restart(tmp_path):
     store = ProjectStore(tmp_path / "test.db")
     approve = ["a", "fine"]
 
-    play(store, ["Shop", "Stock system", *approve * 4, "q"])
-    output = play(store, ["Shop", *approve * 5, "q"])
+    play(store, ["Shop", "Stock system", *approve * 4, "q"], tmp_path)
+    output = play(store, ["Shop", *approve, "t", "y", *approve * 5, "q"], tmp_path)
+
+    assert "Run the tests with [t]" in output
+    assert "TESTS PASSED" in output
 
     assert "Resuming 'Shop'." in output
     assert "All nine stages are approved." in output
@@ -25,7 +29,7 @@ def test_all_nine_stages_across_a_restart(tmp_path):
 def test_bad_input_is_reported_and_does_not_stop_the_program(tmp_path):
     store = ProjectStore(tmp_path / "test.db")
 
-    output = play(store, ["Shop", "Idea", "x", "a", "", "b", "12", "b", "3", "why", "q"])
+    output = play(store, ["Shop", "Idea", "x", "a", "", "b", "12", "b", "3", "why", "q"], tmp_path)
 
     assert "Unknown choice." in output
     assert "A decision needs a reason." in output
